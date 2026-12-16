@@ -1,0 +1,3 @@
+Este repositório contém recursos de marca Newteen e scripts de integração. Não contém o código-fonte do Nextcloud Android.
+O código é clonado de https://github.com/nextcloud/android durante a compilação (licença GPL-3.0 / AGPL-3.0 conforme ficheiros do projeto).
+Consulta LICENSE, COPYING e os avisos de dependências nesse repositório antes de redistribuir.

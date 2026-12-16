@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140.71274619255564mm" height="158.4188193367639mm" viewBox="0 0 140.71274619255564 158.4188193367639">
+  <title>Logo-Newteen</title>
+  <defs>
+    <linearGradient id="grad1" gradientUnits="userSpaceOnUse" x1="16.709672667195548" y1="108.01386762220213" x2="50.12794593530727" y2="7.754759518357324">
+      <stop offset="0" stop-color="#00658c"/>
+      <stop offset="1" stop-color="#004b66"/>
+    </linearGradient>
+    <linearGradient id="grad2" gradientUnits="userSpaceOnUse" x1="51.21161380472135" y1="23.741500549662966" x2="19.960276100524073" y2="148.7496629365978">
+      <stop offset="0" stop-color="#00a0e3"/>
+      <stop offset="1" stop-color="#008ac2"/>
+    </linearGradient>
+    <linearGradient id="grad3" gradientUnits="userSpaceOnUse" x1="124.00307352536011" y1="50.40495171456178" x2="90.58480025724836" y2="150.66405981840657">
+      <stop offset="0" stop-color="#00a0e3"/>
+      <stop offset="1" stop-color="#008ac2"/>
+    </linearGradient>
+    <linearGradient id="grad4" gradientUnits="userSpaceOnUse" x1="89.5014218282927" y1="134.68019942511128" x2="120.75218065157314" y2="9.668949587758977">
+      <stop offset="0" stop-color="#00658c"/>
+      <stop offset="1" stop-color="#004b66"/>
+    </linearGradient>
+  </defs>
+  <g id="2" data-name="Layer 1">
+    <path id="4" d="M0 115.7686L0 79.2094L0 38.5887L35.1768 18.2783L66.8376 0L66.8376 0Z" fill="url(#grad1)" fill-rule="evenodd" stroke="none"/>
+    <path id="5" d="M66.8376 158.4188L35.1768 140.1405L4.3343 122.3329L66.8376 14.0723Z" fill="url(#grad2)" fill-rule="evenodd" stroke="none"/>
+    <path id="6" d="M140.7127 42.6502L140.7127 79.2094L140.7127 119.8302L105.5332 140.1405L73.8751 158.4188Z" fill="url(#grad3)" fill-rule="evenodd" stroke="none"/>
+    <path id="7" d="M73.8751 0L105.5332 18.2783L136.3785 36.086L73.8751 144.3491Z" fill="url(#grad4)" fill-rule="evenodd" stroke="none"/>
+  </g>
+</svg>

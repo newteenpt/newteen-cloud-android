@@ -61,30 +61,45 @@ def set_resource(tag, name, value, required):
     warnings.append(msg)
 
 
-def diagnose(name):
-    """Mostra onde (e como) o nome aparece no upstream, para ajustarmos o patch."""
-    print(f"--- DIAGNÓSTICO: ocorrências de '{name}' no código upstream ---")
-    n = 0
+def _text_files():
     for f in sorted(root.rglob("*")):
         if not f.is_file() or f.suffix not in {".xml", ".kts", ".gradle", ".properties", ".kt", ".java"}:
             continue
         if any(x in f.parts for x in (".git", "build", ".gradle")):
             continue
-        try:
-            for i, line in enumerate(f.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
-                if name in line:
-                    print(f"{f.relative_to(root)}:{i}: {line.strip()[:160]}")
+        yield f
+
+
+def diagnose(name):
+    """Mostra como o login e o servidor estão configurados no upstream."""
+    print("=" * 60)
+    print("DIAGNÓSTICO (envia este texto todo)")
+    print("=" * 60)
+    needles = ["webview_login_url", "show_server_url_input", "is_branded", "hostUrlInput", "showWebViewLoginUrl"]
+    for needle in needles:
+        print(f"--- ocorrências de '{needle}'")
+        n = 0
+        for f in _text_files():
+            lines = f.read_text(encoding="utf-8", errors="ignore").splitlines()
+            for i, line in enumerate(lines, 1):
+                if needle in line and n < 12:
+                    print(f"{f.relative_to(root)}:{i}: {line.strip()[:150]}")
                     n += 1
-                    if n >= 25:
-                        print("(...mais ocorrências omitidas)")
-                        return
-        except OSError:
-            pass
-    if n == 0:
-        print("(nenhuma ocorrência)")
-    print("Ficheiros de valores base encontrados:")
-    for f in values_files()[:40]:
-        print("  ", f.relative_to(root))
+    setup = root / "app/src/main/res/values/setup.xml"
+    if setup.exists():
+        print("--- app/src/main/res/values/setup.xml (linhas 1-60)")
+        for i, line in enumerate(setup.read_text(encoding="utf-8").splitlines()[:60], 1):
+            print(f"{i}: {line[:150]}")
+    for f in _text_files():
+        if f.name == "AuthenticatorActivity.kt":
+            lines = f.read_text(encoding="utf-8", errors="ignore").splitlines()
+            idx = [i for i, l in enumerate(lines) if "show_server_url_input" in l]
+            if idx:
+                lo, hi = max(0, idx[0] - 25), min(len(lines), idx[0] + 25)
+                print(f"--- {f.relative_to(root)} (linhas {lo+1}-{hi})")
+                for i in range(lo, hi):
+                    print(f"{i+1}: {lines[i][:150]}")
+    print("=" * 60)
 
 
 if not values_files():

@@ -71,7 +71,8 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
+      - name: Aceitar licenças do Android SDK
+        run: yes | sdkmanager --licenses > /dev/null || true
 
       - name: Aplicar branding Newteen
         run: python3 kit/scripts/patch_project.py upstream

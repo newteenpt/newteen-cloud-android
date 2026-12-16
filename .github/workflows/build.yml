@@ -69,7 +69,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Aceitar licenças do Android SDK
         run: yes | sdkmanager --licenses > /dev/null || true

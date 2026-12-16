@@ -3,9 +3,9 @@
 
 Uso: python3 patch_project.py <pasta do nextcloud/android>
 
-Regra: o que é essencial (servidor fixo, applicationId) FALHA a compilação se
-não for encontrado, para nunca publicares um APK sem a ligação ao teu servidor.
-O que é cosmético apenas gera um aviso.
+Servidor fixo: o Nextcloud abre diretamente a página de login do endereço
+guardado em webview_login_url (e salta o campo do servidor). O que é essencial
+FALHA a compilação se não for encontrado; o resto é só aviso.
 """
 import re
 import shutil
@@ -14,6 +14,7 @@ from pathlib import Path
 
 APP_ID = "pt.newteen.cloud"
 SERVER = "https://cloud.newteen.pt"
+DEFAULT_LOGIN_PATH = "/index.php/login/flow"   # endpoint oficial do Login Flow
 
 root = Path(sys.argv[1]).resolve()
 res = root / "app" / "src" / "main" / "res"
@@ -26,14 +27,12 @@ def fail(msg):
 
 
 def values_files():
-    # Só ficheiros base (values/), nunca traduções (values-xx/). 'main' primeiro.
     src = root / "app" / "src"
-    files = sorted(src.glob("*/res/values/*.xml"), key=lambda p: (p.parts[-4] != "main", str(p)))
-    return files
+    return sorted(src.glob("*/res/values/*.xml"), key=lambda p: (p.parts[-4] != "main", str(p)))
 
 
 def set_resource(tag, name, value, required):
-    """Altera <tag name="name">...</tag> (ou <tag name="name" />) no ficheiro base onde estiver."""
+    """Altera <tag name="name">..</tag> (ou <tag name="name" />) no ficheiro base onde estiver."""
     open_re = re.compile(rf'<{tag}\b[^>]*\bname="{re.escape(name)}"[^>]*>', re.S)
     for f in values_files():
         text = f.read_text(encoding="utf-8")
@@ -41,75 +40,41 @@ def set_resource(tag, name, value, required):
         if not m:
             continue
         opening = m.group(0)
-        if opening.endswith("/>"):  # forma vazia: <string name="x" />
-            new_open = opening[:-2].rstrip() + ">"
-            end = m.end()
+        if opening.endswith("/>"):
+            new_open, end = opening[:-2].rstrip() + ">", m.end()
         else:
-            new_open = opening
             close = text.find(f"</{tag}>", m.end())
             if close == -1:
                 continue
-            end = close + len(f"</{tag}>")
-        text = text[: m.start()] + new_open + value + f"</{tag}>" + text[end:]
-        f.write_text(text, encoding="utf-8")
-        print(f"  ok  {tag} {name} -> {value}  ({f.relative_to(root)})")
+            new_open, end = opening, close + len(f"</{tag}>")
+        f.write_text(text[: m.start()] + new_open + value + f"</{tag}>" + text[end:], encoding="utf-8")
+        print(f"  ok  {name} -> {value}  ({f.relative_to(root)})")
         return
     msg = f'<{tag} name="{name}"> não existe no upstream.'
     if required:
-        diagnose(name)
         fail(msg)
     warnings.append(msg)
 
 
-def _text_files():
-    for f in sorted(root.rglob("*")):
-        if not f.is_file() or f.suffix not in {".xml", ".kts", ".gradle", ".properties", ".kt", ".java"}:
+def find_login_path():
+    """Lê do código oficial o caminho do login web (constante WEB_LOGIN)."""
+    for f in sorted(root.rglob("*.kt")) + sorted(root.rglob("*.java")):
+        if any(x in f.parts for x in (".git", "build")):
             continue
-        if any(x in f.parts for x in (".git", "build", ".gradle")):
-            continue
-        yield f
-
-
-def diagnose(name):
-    """Mostra como o login e o servidor estão configurados no upstream."""
-    print("=" * 60)
-    print("DIAGNÓSTICO (envia este texto todo)")
-    print("=" * 60)
-    needles = ["webview_login_url", "show_server_url_input", "is_branded", "hostUrlInput", "showWebViewLoginUrl"]
-    for needle in needles:
-        print(f"--- ocorrências de '{needle}'")
-        n = 0
-        for f in _text_files():
-            lines = f.read_text(encoding="utf-8", errors="ignore").splitlines()
-            for i, line in enumerate(lines, 1):
-                if needle in line and n < 12:
-                    print(f"{f.relative_to(root)}:{i}: {line.strip()[:150]}")
-                    n += 1
-    setup = root / "app/src/main/res/values/setup.xml"
-    if setup.exists():
-        print("--- app/src/main/res/values/setup.xml (linhas 1-60)")
-        for i, line in enumerate(setup.read_text(encoding="utf-8").splitlines()[:60], 1):
-            print(f"{i}: {line[:150]}")
-    for f in _text_files():
-        if f.name == "AuthenticatorActivity.kt":
-            lines = f.read_text(encoding="utf-8", errors="ignore").splitlines()
-            idx = [i for i, l in enumerate(lines) if "show_server_url_input" in l]
-            if idx:
-                lo, hi = max(0, idx[0] - 25), min(len(lines), idx[0] + 25)
-                print(f"--- {f.relative_to(root)} (linhas {lo+1}-{hi})")
-                for i in range(lo, hi):
-                    print(f"{i+1}: {lines[i][:150]}")
-    print("=" * 60)
+        m = re.search(r'\bWEB_LOGIN\s*=\s*"([^"]+)"', f.read_text(encoding="utf-8", errors="ignore"))
+        if m:
+            print(f"  ok  WEB_LOGIN = {m.group(1)}  ({f.relative_to(root)})")
+            return m.group(1)
+    warnings.append(f"WEB_LOGIN não encontrado; usei {DEFAULT_LOGIN_PATH}")
+    return DEFAULT_LOGIN_PATH
 
 
 if not values_files():
     fail("Estrutura inesperada: não encontrei app/src/*/res/values/*.xml.")
 
-print("Textos, servidor e identificadores:")
-# --- Essencial: servidor fixo ---------------------------------------------
-set_resource("string", "server_url", SERVER, required=True)
-set_resource("bool", "show_server_url_input", "false", required=True)
-# --- Marca (best effort) ---------------------------------------------------
+print("Servidor e identificadores:")
+login_url = SERVER.rstrip("/") + find_login_path()
+set_resource("string", "webview_login_url", login_url, required=True)   # essencial
 for name, value in {
     "app_name": "Newteen Cloud",
     "name_for_branded_user_agent": "Newteen Cloud",
@@ -120,10 +85,7 @@ for name, value in {
     "image_cache_provider_authority": APP_ID + ".imageCache.provider",
 }.items():
     set_resource("string", name, value, required=False)
-for name, value in {"primary": "#008AC2", "primary_dark": "#004B66", "color_accent": "#00A0E3"}.items():
-    set_resource("color", name, value, required=False)
 
-# --- Ícones e recursos do kit ---------------------------------------------
 print("Ícones:")
 src_res = kit / "branding" / "app" / "src" / "main" / "res"
 for sub in src_res.iterdir():
@@ -133,9 +95,8 @@ for sub in src_res.iterdir():
         for f in sub.iterdir():
             if f.is_file():
                 shutil.copy2(f, dst / f.name)
-print("  ok  mipmaps/drawables copiados")
+print("  ok  ícones copiados")
 
-# --- applicationId ----------------------------------------------------------
 gradle = next((p for p in (root / "app" / "build.gradle.kts", root / "app" / "build.gradle") if p.exists()), None)
 if not gradle:
     fail("app/build.gradle(.kts) não encontrado.")
@@ -143,9 +104,9 @@ g = gradle.read_text(encoding="utf-8")
 pat = re.compile(r'(applicationId\s*=?\s*)"[^"]+"')
 n = len(pat.findall(g))
 if n == 0:
-    fail("applicationId não encontrado no Gradle; não alterei o identificador.")
+    fail("applicationId não encontrado no Gradle.")
 gradle.write_text(pat.sub(rf'\1"{APP_ID}"', g), encoding="utf-8")
-print(f"  ok  applicationId -> {APP_ID}  ({n} ocorrência(s) em {gradle.name})")
+print(f"  ok  applicationId -> {APP_ID}  ({n} ocorrência(s))")
 
 for w in warnings:
     print(f"AVISO: {w}")

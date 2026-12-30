@@ -3,8 +3,8 @@
 
 Uso: python3 patch_project.py <pasta do nextcloud/android>
 
-Servidor fixo: o Nextcloud abre diretamente a página de login do endereço
-guardado em webview_login_url (e salta o campo do servidor). O que é essencial
+Servidor fixo: o Nextcloud abre diretamente o login web (Login Flow v2) do endereço
+guardado em webview_login_url e salta o campo do servidor. O que é essencial
 FALHA a compilação se não for encontrado; o resto é só aviso.
 """
 import re
@@ -14,7 +14,7 @@ from pathlib import Path
 
 APP_ID = "pt.newteen.cloud"
 SERVER = "https://cloud.newteen.pt"
-DEFAULT_LOGIN_PATH = "/index.php/login/flow"   # endpoint oficial do Login Flow
+DEFAULT_LOGIN_PATH = "/index.php/login/v2"     # Login Flow v2 (o que a app usa para login web)
 
 root = Path(sys.argv[1]).resolve()
 res = root / "app" / "src" / "main" / "res"
@@ -61,7 +61,7 @@ def find_login_path():
     for f in sorted(root.rglob("*.kt")) + sorted(root.rglob("*.java")):
         if any(x in f.parts for x in (".git", "build")):
             continue
-        m = re.search(r'\bWEB_LOGIN\s*=\s*"([^"]+)"', f.read_text(encoding="utf-8", errors="ignore"))
+        m = re.search(r'\bWEB_LOGIN\s*(?::\s*String\s*)?=\s*"([^"]+)"', f.read_text(encoding="utf-8", errors="ignore"))
         if m:
             print(f"  ok  WEB_LOGIN = {m.group(1)}  ({f.relative_to(root)})")
             return m.group(1)
@@ -75,6 +75,8 @@ if not values_files():
 print("Servidor e identificadores:")
 login_url = SERVER.rstrip("/") + find_login_path()
 set_resource("string", "webview_login_url", login_url, required=True)   # essencial
+set_resource("bool", "show_server_url_input", "false", required=False)  # esconde o campo do servidor
+set_resource("bool", "disable_intro", "true", required=False)           # evita conflito com o ecrã de boas-vindas
 for name, value in {
     "app_name": "Newteen Cloud",
     "name_for_branded_user_agent": "Newteen Cloud",

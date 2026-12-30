@@ -73,7 +73,8 @@ if not values_files():
     fail("Estrutura inesperada: não encontrei app/src/*/res/values/*.xml.")
 
 print("Servidor e identificadores:")
-login_url = SERVER.rstrip("/") + find_login_path()
+find_login_path()   # só informativo
+login_url = SERVER.rstrip("/") + "/index.php/login/v2"
 set_resource("string", "webview_login_url", login_url, required=True)   # essencial
 set_resource("bool", "show_server_url_input", "false", required=False)  # esconde o campo do servidor
 set_resource("bool", "disable_intro", "true", required=False)           # evita conflito com o ecrã de boas-vindas

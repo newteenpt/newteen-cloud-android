@@ -18,12 +18,14 @@ jobs:
           echo "Versao: $TAG"
           git clone --depth 1 --branch "$TAG" https://github.com/nextcloud/android.git upstream
 
-      - name: Mostrar codigo do menu lateral
+      - name: Mostrar codigo
         working-directory: upstream
         run: |
-          echo "=== dependencia android-common"
-          grep -rn -i "android-common\|androidCommon" gradle/libs.versions.toml app/build.gradle.kts 2>/dev/null | head -5
-          echo "=== ocorrencias de ecosystem"
-          grep -rn -i "ecosystem" app/src/main --include=*.java --include=*.kt --include=*.xml | grep -v "/values-" | cut -c1-200 | head -80
-          echo "=== layouts"
-          for f in $(grep -rli "ecosystem" app/src/main/res/layout); do echo "--- $f"; head -120 "$f"; done
+          echo "=== DrawerActivity.java linhas 405-540"
+          sed -n '405,540p' app/src/main/java/com/owncloud/android/ui/activity/DrawerActivity.java
+          echo "=== drawer_header.xml linhas 170-230"
+          sed -n '170,230p' app/src/main/res/layout/drawer_header.xml
+          echo "=== ExternalSiteWebView"
+          for x in $(find app/src/main -name 'ExternalSiteWebView*'); do echo "--- $x"; sed -n '1,120p' "$x"; done
+          echo "=== quem usa ExternalSiteWebView"
+          grep -rn "ExternalSiteWebView" app/src/main --include=*.java --include=*.kt --include=*.xml | cut -c1-200 | head -20

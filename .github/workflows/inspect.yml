@@ -1,0 +1,29 @@
+name: Inspecionar codigo do Nextcloud (menu lateral)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clonar ultima versao estavel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(gh api repos/nextcloud/android/releases/latest --jq .tag_name)
+          echo "Versao: $TAG"
+          git clone --depth 1 --branch "$TAG" https://github.com/nextcloud/android.git upstream
+
+      - name: Mostrar codigo do menu lateral
+        working-directory: upstream
+        run: |
+          echo "=== dependencia android-common"
+          grep -rn -i "android-common\|androidCommon" gradle/libs.versions.toml app/build.gradle.kts 2>/dev/null | head -5
+          echo "=== ocorrencias de ecosystem"
+          grep -rn -i "ecosystem" app/src/main --include=*.java --include=*.kt --include=*.xml | grep -v "/values-" | cut -c1-200 | head -80
+          echo "=== layouts"
+          for f in $(grep -rli "ecosystem" app/src/main/res/layout); do echo "--- $f"; head -120 "$f"; done

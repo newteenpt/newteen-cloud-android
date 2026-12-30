@@ -78,6 +78,7 @@ login_url = SERVER.rstrip("/") + "/index.php/login/v2"
 set_resource("string", "webview_login_url", login_url, required=True)   # essencial
 set_resource("bool", "show_server_url_input", "false", required=False)  # esconde o campo do servidor
 set_resource("bool", "disable_intro", "true", required=False)           # evita conflito com o ecrã de boas-vindas
+set_resource("bool", "is_branded_client", "true", required=False)         # esconde as apps do ecossistema Nextcloud
 for name, value in {
     "app_name": "Newteen Cloud",
     "name_for_branded_user_agent": "Newteen Cloud",

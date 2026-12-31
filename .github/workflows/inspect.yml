@@ -18,14 +18,19 @@ jobs:
           echo "Versao: $TAG"
           git clone --depth 1 --branch "$TAG" https://github.com/nextcloud/android.git upstream
 
-      - name: Mostrar codigo
+      - name: A - DrawerActivity linhas 436-540
+        working-directory: upstream
+        run: sed -n '436,540p' app/src/main/java/com/owncloud/android/ui/activity/DrawerActivity.java | cut -c1-170
+
+      - name: B - drawer_header.xml linhas 170-215
+        working-directory: upstream
+        run: sed -n '170,215p' app/src/main/res/layout/drawer_header.xml
+
+      - name: C - ExternalSiteWebView
         working-directory: upstream
         run: |
-          echo "=== DrawerActivity.java linhas 405-540"
-          sed -n '405,540p' app/src/main/java/com/owncloud/android/ui/activity/DrawerActivity.java
-          echo "=== drawer_header.xml linhas 170-230"
-          sed -n '170,230p' app/src/main/res/layout/drawer_header.xml
-          echo "=== ExternalSiteWebView"
-          for x in $(find app/src/main -name 'ExternalSiteWebView*'); do echo "--- $x"; sed -n '1,120p' "$x"; done
-          echo "=== quem usa ExternalSiteWebView"
-          grep -rn "ExternalSiteWebView" app/src/main --include=*.java --include=*.kt --include=*.xml | cut -c1-200 | head -20
+          for x in $(find app/src/main -name 'ExternalSiteWebView*'); do echo "--- $x"; sed -n '1,110p' "$x" | cut -c1-170; done
+
+      - name: D - quem usa ExternalSiteWebView
+        working-directory: upstream
+        run: grep -rn "ExternalSiteWebView\|EXTRA_URL\|EXTRA_SHOW_SIDEBAR" app/src/main --include=*.java --include=*.kt --include=*.xml | cut -c1-190 | head -25
